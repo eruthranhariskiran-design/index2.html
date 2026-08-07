@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPM Sejarah Form 4 - iOS 26 Liquid Glass Edition</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & React DOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone CDN -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    /* iOS 26 & Liquid Glass System Styles */
+    @keyframes ambient-float-1 {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      33% { transform: translate(60px, -80px) scale(1.15); }
+      66% { transform: translate(-50px, 40px) scale(0.9); }
+    }
+    @keyframes ambient-float-2 {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      33% { transform: translate(-70px, 60px) scale(1.2); }
+      66% { transform: translate(40px, -50px) scale(0.85); }
+    }
+    @keyframes modal-pop {
+      0% { transform: scale(0.92) translateY(24px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .animate-ambient-1 { animation: ambient-float-1 18s ease-in-out infinite; }
+    .animate-ambient-2 { animation: ambient-float-2 22s ease-in-out infinite; }
+    .animate-modal { animation: modal-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Glassmorphism primitives */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-card-interactive {
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card-interactive:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(245, 158, 11, 0.4);
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 18px 40px rgba(245, 158, 11, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .liquid-btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .liquid-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      transition: all 0.6s ease;
+    }
+    .liquid-btn:hover::before {
+      left: 100%;
+    }
+    .liquid-btn:active {
+      transform: scale(0.96);
+    }
+
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d { transform-style: preserve-3d; }
+    .backface-hidden { backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    /* Custom liquid scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.8); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.5); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen relative overflow-x-hidden">
+  
+  <!-- iOS 26 Ambient Liquid Glow Orbs -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-amber-500/15 rounded-full blur-[120px] animate-ambient-1"></div>
+    <div class="absolute top-1/2 -right-32 w-96 h-96 bg-indigo-500/15 rounded-full blur-[140px] animate-ambient-2"></div>
+    <div class="absolute -bottom-32 left-1/3 w-96 h-96 bg-rose-500/10 rounded-full blur-[130px] animate-ambient-1"></div>
+  </div>
+
+  <div id="root" class="relative z-10"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- SVG ICON COMPONENTS ---
+    const User = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+    );
+    const Lock = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path strokeLinecap="round" strokeLinejoin="round" d="M7 11V7a5 5 0 0110 0v4" /></svg>
+    );
+    const UserPlus = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+    );
+    const LogIn = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>
+    );
+    const BookOpen = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+    );
+    const Trophy = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8m-4-4v4m-5-8h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v6a2 2 0 002 2zM5 5H3a2 2 0 00-2 2v1a4 4 0 004 4h1m14-7h2a2 2 0 012 2v1a4 4 0 01-4 4h-1" /></svg>
+    );
+    const Target = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>
+    );
+    const Play = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="currentColor" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+    );
+    const RotateCcw = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M1 4v6h4m18.06-1C21.94 15.03 17.5 20 12 20A8 8 0 1120 12" /></svg>
+    );
+    const CheckCircle2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+    );
+    const XCircle = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+    );
+    const ChevronRight = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+    );
+    const GraduationCap = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M22 10l-10-5L2 10l10 5 10-5zM6 12v5c0 1.657 2.686 3 6 3s6-1.343 6-3v-5" /></svg>
+    );
+    const LogOut = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+    );
+    const ArrowRight = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+    );
+    const X = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+    );
+    const Settings2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+    );
+    const Flame = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="currentColor" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg>
+    );
+    const Zap = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+    );
+    const Volume2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z" /></svg>
+    );
+    const VolumeX = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6m0-6l6 6" /></svg>
+    );
+    const Lightbulb = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3a7 7 0 00-7 7c0 2.38 1.121 4.492 2.872 5.834L8.5 17h7l.628-1.166C17.879 14.492 19 12.38 19 10a7 7 0 00-7-7z" /></svg>
+    );
+    const Clock = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2" /></svg>
+    );
+    const Bookmark = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+    );
+    const Layers = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polygon points="2 17 12 22 22 17" /><polygon points="2 12 12 17 22 12" /></svg>
+    );
+    const Filter = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>
+    );
+
+    // --- CHAPTER METADATA ---
+    const CHAPTERS = [
+      { id: 1, title: 'Bab 1: Warisan Negara Bangsa', count: 40 },
+      { id: 2, title: 'Bab 2: Kebangkitan Nasionalisme', count: 40 },
+      { id: 3, title: 'Bab 3: Konflik Dunia & Pendudukan Jepun', count: 40 },
+      { id: 4, title: 'Bab 4: Era Peralihan Kuasa British', count: 40 },
+      { id: 5, title: 'Bab 5: Persekutuan Tanah Melayu 1948', count: 40 },
+      { id: 6, title: 'Bab 6: Ancaman Komunis & Darurat 1948', count: 40 },
+      { id: 7, title: 'Bab 7: Usaha ke Arah Kemerdekaan', count: 40 },
+      { id: 8, title: 'Bab 8: Pilihan Raya', count: 40 },
+      { id: 9, title: 'Bab 9: Perlembagaan PTM 1957', count: 40 },
+      { id: 10, title: 'Bab 10: Pemasyhuran Kemerdekaan', count: 40 },
+    ];
+
+    // FLASHCARDS FOR ALL 10 CHAPTERS
+    const FLASHCARDS = {
+      1: [
+        { term: "Inskripsi Telaga Batu", def: "Digunakan dalam upacara persetiaan taat setia rakyat dan minum air sumpah dalam Kerajaan Srivijaya." },
+        { term: "Pembesar Empat Lipatan", def: "Sistem pentadbiran tersusun Melaka yang diketuai Bendahara, Penghulu Bendahari, Temenggung & Laksamana." },
+        { term: "Hukum Kanun Melaka", def: "Mengandungi 44 fasal mengenai jenayah, bidang kuasa sultan, peranan pembesar, kekeluargaan & ekonomi." },
+        { term: "Waadat", def: "Perjanjian taat setia antara Sang Sapurba (pemerintah) dan Demang Lebar Daun (rakyat Melayu)." }
+      ],
+      2: [
+        { term: "Nasionalisme (Hans Kohn)", def: "Satu gerakan yang meletakkan kesetiaan seseorang hanya kepada negara atau bangsanya." },
+        { term: "Revolusi Keagungan (1688)", def: "Revolusi di England menentang Raja James II yang membelakangkan parlimen, berlaku secara aman." },
+        { term: "Pemulihan Meiji (1868)", def: "Pemodenan Jepun mengikut model Barat berlandaskan semangat Bushido untuk mengekalkan kedaulatan." },
+        { term: "Gerakan Islah", def: "Gerakan pemulihan Islam pimpinan Jamal al-Din al-Afghani & Sheikh Muhammad Abduh berasaskan Al-Quran & Hadis." }
+      ],
+      3: [
+        { term: "D-Day (Jun 1944)", def: "Operasi pendaratan tentera Bersekutu di Normandy, Perancis untuk membebaskan Eropah Barat daripada Jerman." },
+        { term: "MPAJA (Bintang Tiga)", def: "Malayan People's Anti-Japanese Army, gerila PKM yang bekerjasama dengan British menentang Jepun." },
+        { term: "Perjanjian Versailles (1919)", def: "Perjanjian damai yang membebankan Jerman selepas PDM I dengan pampasan perang & pengurangan tentera." },
+        { term: "Force 136", def: "Unit khas British yang dilatih di Sri Lanka/India untuk menjalankan perang gerila rahsia menentang Jepun." }
+      ],
+      4: [
+        { term: "Malayan Union (1946)", def: "Gagasan British yang menukar status Tanah Melayu kepada jajahan mahkota dan memperkenalkan Jus Soli." },
+        { term: "Prinsip Jus Soli", def: "Syarat kewarganegaraan longgar berdasarkan tempat lahir yang ditentang keras oleh orang Melayu." },
+        { term: "Sir Harold MacMichael", def: "Pegawai British yang menggunakan ugutan untuk mendapatkan tandatangan Raja-raja Melayu." },
+        { term: "Rosli Dhoby", def: "Pejuang muda Sarawak anggota Rukun 13 yang menikam Gabenor British Duncan Stewart dalam peristiwa Sungkit Berdarah." }
+      ],
+      5: [
+        { term: "Jawatankuasa Kerja (1946)", def: "Jawatankuasa merangka PTM 1948 yang dianggotai wakil British, Raja-raja Melayu dan UMNO." },
+        { term: "PUTERA-AMCJA", def: "Gabungan nasionalis radikal & bukan Melayu yang menentang Jawatankuasa Kerja dan mengemukakan Perlembagaan Rakyat." },
+        { term: "Hari Hartal Se-Malaya", def: "Aksi protes aman menutup kedai/premis perniagaan dianjurkan oleh PUTERA-AMCJA pada 20 Oktober 1947." },
+        { term: "PTM 1948", def: "Persekutuan yang mengembalikan kedaulatan Raja-raja Melayu dan mengiktiraf kedudukan istimewa orang Melayu." }
+      ],
+      6: [
+        { term: "Rancangan Briggs (1950)", def: "Memindahkan penduduk pinggir hutan ke Kampung Baru bagi memutuskan bekalan Min Yuen kepada PKM." },
+        { term: "Perang Saraf (1952)", def: "Kempen Sir Gerald Templer memenangi hati dan fikiran rakyat untuk membanteras komunis tanpa keganasan." },
+        { term: "Rundingan Baling (1955)", def: "Pertemuan Tunku Abdul Rahman dan Chin Peng yang gagal kerana Tunku enggan mengiktiraf PKM sebagai parti sah." },
+        { term: "Min Yuen", def: "Organisasi massa komunis yang bertugas mengutip bekalan makanan, wang, dan maklumat rahsia untuk gerila PKM." }
+      ],
+      7: [
+        { term: "Sistem Ahli (1951)", def: "Kabinet bayangan yang melatih tokoh tempatan mentadbir portfolio kerajaan sebagai persediaan merdeka." },
+        { term: "CLC (1949)", def: "Jawatankuasa Hubungan Antara Kaum dipengerusikan E.E.C. Thuraisingham untuk memupuk persefahaman antara kaum." },
+        { term: "Penyata Razak (1956)", def: "Asas Sistem Pendidikan Kebangsaan dengan Bahasa Melayu sebagai bahasa pengantar utama di sekolah." },
+        { term: "Melayu Raya", def: "Gagasan penyatuan Tanah Melayu dan Indonesia yang diperjuangkan oleh Kesatuan Melayu Muda (KMM)." }
+      ],
+      8: [
+        { term: "Pilihan Raya George Town (1951)", def: "Pilihan raya majlis perbandaran pertama di Tanah Melayu untuk memilih wakil tempatan." },
+        { term: "Parti Perikatan", def: "Gabungan UMNO dan MCA (kemudian disertai MIC) yang memenangi 51 daripada 52 kerusi Pilihan Raya Umum 1955." },
+        { term: "Halimaton Abd Majid", def: "Wanita pertama yang memenangi kerusi dan dilantik menganggotai Majlis Perundangan Persekutuan (MPP) 1955." },
+        { term: "Kabinet Pertama 1955", def: "Kabinet berkerajaan sendiri yang diketuai Tunku Abdul Rahman sebagai Ketua Menteri pertama." }
+      ],
+      9: [
+        { term: "Suruhanjaya Reid", def: "Suruhanjaya bebas dipengerusikan Lord Reid untuk merangka Perlembagaan Persekutuan Tanah Melayu Merdeka." },
+        { term: "Pengumuman Tarikh Merdeka", def: "Diisi oleh Tunku Abdul Rahman pada 20 Februari 1956 di Padang Banda Hilir, Melaka sekembalinya dari London." },
+        { term: "Memorandum Suruhanjaya Reid", def: "Sebanyak 131 memorandum bertulis diterima daripada Raja-raja Melayu, parti politik dan orang awam." },
+        { term: "Perkara 152", def: "Peruntukan perlembagaan yang mengiktiraf Bahasa Melayu sebagai Bahasa Kebangsaan & Bahasa Rasmi yang tunggal." }
+      ],
+      10: [
+        { term: "Takrif Kemerdekaan (Tunku)", def: "Ibarat tempat perhentian perjalanan jauh bagi membina sebuah negara baharu yang berdaulat." },
+        { term: "Detik 12:00 Tengah Malam", def: "Peristiwa penurunan bendera Union Jack dan pengibaran bendera PTM pada 30 Ogos 1957 di Padang Kelab Selangor." },
+        { term: "Seruan 'MERDEKA!'", def: "Dilaungkan sebanyak 7 kali oleh Tunku Abdul Rahman di Stadium Merdeka pada pagi 31 Ogos 1957." },
+        { term: "AMDA (1957)", def: "Anglo-Malayan Defence Agreement, perjanjian pertahanan antara PTM dengan Britain selepas kemerdekaan." }
+      ]
+    };
+
+    const RAW_CHAPTER_QUESTIONS = {
+      1: [
+        { q: "Apakah asas utama kewujudan negara bangsa di Alam Melayu sebelum kedatangan Barat?", opts: ["Sistem birokrasi Barat", "Warisan kerajaan Alam Melayu", "Pengenalan perlembagaan bertulis", "Pengaruh penjajahan kuasa asing"], a: 1, exp: "Asas kewujudan negara bangsa diasaskan oleh kerajaan Alam Melayu seperti Funan dan Champa." },
+        { q: "Antara berikut, manakah kerajaan Alam Melayu yang muncul sebelum Kesultanan Melayu Melaka?", opts: ["Johor-Riau", "Pattani", "Srivijaya", "Brunei"], a: 2, exp: "Srivijaya merupakan kerajaan Alam Melayu yang meneruskan warisan negara bangsa sebelum Melaka." },
+        { q: "Apakah fungsi Raja dalam kerajaan Alam Melayu?", opts: ["Memimpin pertubuhan rakyat", "Tonggak utama pentadbiran", "Ketua rombongan perdagangan", "Penasihat Gabenor Barat"], a: 1, exp: "Raja menjadi tonggak utama pentadbiran dan dibantu oleh pembesar." },
+        { q: "Mengapakah undang-undang diperkenalkan dalam kerajaan Alam Melayu?", opts: ["Menjamin ketenteraman dan kesejahteraan", "Meluaskan wilayah jajahan", "Menambah kutipan cukai pedagang", "Mengurangkan kuasa golongan bangsawan"], a: 0, exp: "Undang-undang dilaksanakan bagi memastikan kesejahteraan dan ketenteraman sesebuah kerajaan." },
+        { q: "Apakah yang dimaksudkan dengan wilayah pengaruh?", opts: ["Kawasan yang membayar cukai tanah sahaja", "Kawasan yang menerima pengaruh budaya asing", "Kawasan yang rakyatnya menerima dan mengakui pemerintahan seseorang raja", "Kawasan pelabuhan tempat pedagang berkumpul"], a: 2, exp: "Wilayah pengaruh merujuk kawasan yang rakyatnya memperakui pemerintahan raja." },
+        { q: "Apakah bukti kesetiaan rakyat terhadap raja dalam kerajaan Alam Melayu?", opts: ["Membayar ufti secara tahunan kepada kuasa asing", "Menjalankan aktiviti perdagangan secara bebas", "Mematuhi undang-undang dan tidak memprotes", "Membekalkan tenaga kerja dan mengikat perjanjian wa'ad"], a: 3, exp: "Rakyat membuktikan kesetiaan melalui upacara persetiaan, taat setia dan perjanjian wa'ad." },
+        { q: "Antara berikut, yang manakah merupakan ciri negara bangsa Kesultanan Melayu Melaka?", opts: ["Demokrasi Berparlimen", "Kedaulatan dan Lambang Kebesaran", "Sistem Birokrasi Pusat Barat", "Majlis Negeri dan Parlimen"], a: 1, exp: "Ciri negara bangsa Melaka meliputi Kerajaan, Rakyat, Kedaulatan, Wilayah Pengaruh, Undang-undang & Lambang Kebesaran." },
+        { q: "Mengapakah kedaulatan penting bagi Kesultanan Melayu Melaka?", opts: ["Menunjukkan kekuatan tentera laut", "Memastikan Melaka tidak diiktiraf oleh kuasa luar", "Mengakui kekuasaan raja dan bebas daripada campur tangan kuasa asing", "Membolehkan Melaka menguasai perdagangan dunia"], a: 2, exp: "Kedaulatan merupakan hak mutlak sultan dan lambang kekuasaan bebas daripada kuasa asing." }
+      ],
+      2: [
+        { q: "Apakah maksud nasionalisme mengurut pandangan Prof. William R. Roff?", opts: ["Penentangan terhadap penindasan imperialisme", "Kesedaran dan kebangkitan sains dan teknologi", "Kesedaran tentang pertuanan Melayu dan hak istimewa", "Perjuangan mencapai taraf hidup ekonomi Barat"], a: 2, exp: "Prof. William R. Roff menekankan kebangkitan nasionalisme Melayu berasaskan kesedaran mengenai pertuanan Melayu." },
+        { q: "Apakah faktor pencetus Revolusi Keagungan (Glorious Revolution) di England pada tahun 1688?", opts: ["Penindasan rakyat oleh tentera Perancis", "Tindakan Raja James II membelakangkan parlimen dan menggubal undang-undang", "Keinginan menubuhkan kerajaan republik", "Tuntutan pembukaan perdagangan bebas"], a: 1, exp: "Revolusi Keagungan berlaku kerana Raja James II membelakangkan parlimen dalam menggubal undang-undang." },
+        { q: "Revolusi Amerika (1776) meletus kerana penentangan penduduk 13 buah tanah jajahan terhadap?", opts: ["Penguasaan tentera Sepanyol", "Akta-akta percukaian tanpa wakil di Parlimen British", "Penutupan pelabuhan Boston", "Serangan kaum peribumi Red Indian"], a: 1, exp: "Slogan 'tiada cukai tanpa wakil' dilaungkan kerana Parlimen British memungut cukai tanpa perwakilan dari tanah jajahan." },
+        { q: "Apakah peranan akhbar Al-Imam yang diterbitkan pada tahun 1906?", opts: ["Menyeru penyatuan persatuan buruh", "Memajukan iktisad dan memurnikan fahaman Islam melalui Islah", "Mengkritik pentadbiran tentera Jepun", "Menuntut penubuhan parti politik tempatan"], a: 1, exp: "Al-Imam membawa idea Gerakan Islah bagi mendorong kemajuan pendidikan dan pemikiran berlandaskan Islam." },
+        { q: "Siapakah tokoh yang mengasaskan Kesatuan Melayu Muda (KMM) pada tahun 1938?", opts: ["Zaba", "Ibrahim Haji Yaakob", "Onn Jaafar", "Burhanuddin al-Helmi"], a: 1, exp: "KMM diasaskan oleh Ibrahim Haji Yaakob bertujuan memperjuangkan kemerdekaan menerusi konsep Melayu Raya." },
+        { q: "Apakah matlamat utama Pemulihan Meiji di Jepun?", opts: ["Mengusir kedatangan mubaligh Kristian", "Memodenkan negara berasaskan model Barat tanpa mengabaikan tradisi", "Menyerang negara-negara Eropah", "Menghapuskan kuasa Maharaja Jepun"], a: 1, exp: "Pemulihan Meiji memodenkan Jepun mengikut Barat berlandaskan semangat Bushido bagi mengelakkan penjajahan." }
+      ],
+      3: [
+        { q: "Apakah faktor utama yang mencetuskan Perang Dunia Pertama di Eropah pada tahun 1914?", opts: ["Perebutan jajahan takluk di Asia", "Pembunuhan Archduke Franz Ferdinand dari Austria-Hungary", "Pencerobohan Jerman ke atas Poland", "Kejatuhan Kerajaan Uthmaniyah"], a: 1, exp: "Pembunuhan Bakal Raja Austria-Hungary di Sarajevo menjadi pencetus Perang Dunia Pertama." },
+        { q: "Antara berikut, manakah negara yang tergolong dalam Kuasa Paksi semasa Perang Dunia Kedua?", opts: ["Britain, Perancis, Rusia", "Jepun, Jerman, Itali", "Amerika Syarikat, China, Britain", "Jerman, Austria, Sepanyol"], a: 1, exp: "Kuasa Paksi dianggotai oleh Jerman, Itali, dan Jepun." },
+        { q: "Apakah strategi yang digunakan oleh tentera Jepun semasa menyerang Tanah Melayu pada tahun 1941?", opts: ["Strategi Perang Saraf", "Penggunaan basikal dan kapal terbang pejuang", "Penggunaan kubu bawah tanah", "Taktik bumi hangus secara menyeluruh"], a: 1, exp: "Jepun menggunakan basikal dan kapal terbang pejuang untuk pergerakan pantas menerusi laluan darat." },
+        { q: "Apakah tujuan British melaksanakan taktik 'Bumi Hangus' sebelum berundur dari Tanah Melayu?", opts: ["Melindungi jambatan daripada kerosakan", "Memusnahkan harta benda dan kemudahan penting supaya tidak diguna Jepun", "Membantu gerila tempatan bertapak", "Menakutkan penduduk tempatan"], a: 1, exp: "Taktik bumi hangus memusnahkan jambatan, kilang, dan lombong bijih timah agar tidak dimanfaatkan tentera Jepun." },
+        { q: "Siapakah tokoh pejuang tempatan yang mengetuai Pasukan Setia Negara menentang pendudukan Jepun di Pahang?", opts: ["Force 136 Pahang (Yeop Mahidin)", "Rosli Dhoby", "Kiyai Salleh", "Rentap"], a: 0, exp: "Yeop Mahidin memimpin Force 136 / Pasukan Setia Negara di Pahang menentang pendudukan Jepun." }
+      ],
+      4: [
+        { q: "Mengapakah Sir Harold MacMichael ditentang keras oleh Raja-raja Melayu semasa mendapatkan tandatangan bagi Perjanjian Malayan Union?", opts: ["Menggunakan ugutan dan tidak memberikan masa cukup untuk berfikir", "Menawarkan bayaran ufti yang sangat rendah", "Menolak syarat bahasa Melayu sebagai bahasa rasmi", "Membawa tentera British bertapak di istana"], a: 0, exp: "MacMichael menggunakan ugutan seperti menyingkirkan Sultan daripada takhta jika enggan menandatangani perjanjian." },
+        { q: "Apakah ciri utama perlembagaan Malayan Union 1946 yang membangkitkan kemarahan orang Melayu?", opts: ["Pemberian kewarganegaraan berdasarkan prinsip Jus Soli", "Pengekalan kuasa mutlak Raja-raja Melayu", "Penubuhan Majlis Raja-Raja Melayu bertaraf parlimen", "Pembahagian kuasa autonomi mengikut negeri"], a: 0, exp: "Prinsip Jus Soli memberi kerakyatan mudah kepada sesiapa sahaja yang lahir di Tanah Melayu." },
+        { q: "Bagaimanakah kaum wanita Melayu menunjukkan penentangan terhadap Malayan Union?", opts: ["Membentuk tentera gerila", "Berucap dalam perhimpunan dan memimpin demonstrasi damai", "Mencetak mata wang sendiri", "Menyerahkan memorandum ke Pertubuhan Bangsa-Bangsa Bersatu"], a: 1, exp: "Tokoh wanita seperti Cikgu Zaharah Abdullah dan Ibu Zain memimpin perhimpunan dan demonstrasi." },
+        { q: "Apakah matlamat peristiwa 'Penyerahan Sarawak' kepada British pada tahun 1946?", opts: ["Menjadikan Sarawak jajahan mahkota British", "Membawa kemasukan pelabur Jepun", "Membentuk kerajaan beraja baharu", "Menyatukan Sarawak dengan Sabah"], a: 0, exp: "Vyner Brooke menyerahkan Sarawak kepada British menjadikan Sarawak Jajahan Mahkota British (Crown Colony)." },
+        { q: "Peristiwa Sungkit Berdarah di Sibu pada tahun 1949 mengakibatkan kematian gabenor British:", opts: ["Sir Edward Gent", "Duncan Stewart", "Gerald Templer", "Henry Gurney"], a: 1, exp: "Duncan Stewart ditikam oleh Rosli Dhoby daripada kumpulan Rukun 13 di Sibu." }
+      ],
+      5: [
+        { q: "Mengapakah Jawatankuasa Kerja ditubuhkan pada Julai 1946?", opts: ["Menyediakan draf Persekutuan Tanah Melayu menggantikan Malayan Union", "Menentang penguasaan Parti Komunis Malaya", "Merangka kemerdekaan Singapura", "Menganjurkan pilihan raya umum pertama"], a: 0, exp: "Jawatankuasa Kerja dibentuk untuk merangka perjanjian baharu yang diterima Raja-raja Melayu dan UMNO." },
+        { q: "Siapakah yang menganggotai gabungan PUTERA dalam menentang Perjanjian Persekutuan Tanah Melayu 1948?", opts: ["MCA dan MIC", "API, PKMM, AWAS dan BATAS", "Dewan Perniagaan Cina", "Persatuan Melayu Sarawak"], a: 1, exp: "PUTERA dianggotai oleh parti-parti nasionalis Melayu radikal seperti PKMM, API, AWAS, dan BATAS." },
+        { q: "Apakah tindakan protes yang dianjurkan oleh PUTERA-AMCJA pada 20 Oktober 1947?", opts: ["Serangan gerila", "Hari Hartal Se-Malaya", "Pemberontakan bersenjata", "Mogok lapar di Parlimen British"], a: 1, exp: "Hartal Se-Malaya dilakukan dengan menutup semua kedai dan premis perniagaan secara aman." },
+        { q: "Antara berikut, manakah syarat kewarganegaraan PTM 1948 secara kuat kuasa undang-undang?", opts: ["Rakyat Sultan dan Rakyat British yang lahir di negeri berkenaan", "Pelabur asing yang tinggal selama 2 tahun", "Sesiapa sahaja yang fasih berkecekapan bahasa Inggeris", "Penduduk Singapura tanpa syarat"], a: 0, exp: "Kewarganegaraan ketat diperkenalkan untuk Rakyat Sultan dan Rakyat British." }
+      ],
+      6: [
+        { q: "Apakah peristiwa yang mencetuskan Isytihar Darurat 1948 oleh British di Tanah Melayu?", opts: ["Pembunuhan tiga orang pengurus ladang Eropah di Sungai Siput", "Serangan PKM ke atas Batu Pahat", "Pembunuhan Sir Edward Gent", "Pemberontakan Senoi Praaq"], a: 0, exp: "Pembunuhan tiga pengurus ladang Eropah di Sungai Siput, Perak membawa kepada perisytiharan darurat pada Jun 1948." },
+        { q: "Apakah langkah utama dalam Rancangan Briggs bagi membanteras ancaman komunis?", opts: ["Membawa masuk tentera PBB", "Memindahkan penduduk ke Kampung Baru (New Villages)", "Menutup semua sekolah Melayu", "Melaksanakan sekatan ekonomi ke atas China"], a: 1, exp: "Rancangan Briggs memindahkan penduduk pinggir hutan ke Kampung Baru untuk memotong bekalan makanan/maklumat Min Yuen." },
+        { q: "Apakah strategi Perang Saraf yang diperkenalkan oleh Sir Gerald Templer?", opts: ["Memenangi hati dan fikiran rakyat menerusi kempen, perarakan dan catuan", "Melancarkan serangan bom udara secara berterusan", "Mengharamkan perhimpunan keagamaan", "Menawarkan kewarganegaraan percuma kepada anggota PKM"], a: 0, exp: "Perang Saraf bertujuan memenangi hati rakyat agar mereka tidak menyokong gerila komunis." },
+        { q: "Mengapakah Rundingan Baling pada Disember 1955 menemui kegagalan?", opts: ["Chin Peng enggan membubarkan PKM dan meletakkan senjata", "Tunku Abdul Rahman tidak hadir", "British campur tangan secara ketenteraan", "Isu bahasa rasmi tidak disetujui"], a: 0, exp: "Chin Peng enggan membubarkan PKM dan menyerahkan senjata kecuali PKM diiktiraf sebagai parti sah." }
+      ],
+      7: [
+        { q: "Apakah tujuan utama penubuhan Jawatankuasa Hubungan Antara Kaum (CLC) pada tahun 1949?", opts: ["Membahas cukai barang import", "Memupuk persefahaman dan menyelesaikan perselisihan antara kaum", "Menguruskan pilihan raya perbandaran", "Membuka sekolah Inggeris baharu"], a: 1, exp: "CLC ditubuhkan pimpinan E.E.C. Thuraisingham untuk mewujudkan integrasi kaum menuju kemerdekaan." },
+        { q: "Apakah peranan Sistem Ahli yang diperkenalkan pada tahun 1951?", opts: ["Kabinet latihan melatih tokoh tempatan mentadbir portfolio kerajaan", "Majlis perundangan tinggi tentera British", "Persatuan gabungan parti-parti politik", "Mahkamah rayuan awam"], a: 0, exp: "Sistem Ahli melatih pemimpin tempatan dalam pentadbiran kerajaan sebelum merdeka." },
+        { q: "Menurut Penyata Razak 1956, apakah peranan utama Bahasa Melayu?", opts: ["Bahasa perdagangan antarabangsa", "Bahasa pengantar utama dalam sistem pendidikan kebangsaan", "Bahasa rasmi mahkamah Inggeris", "Bahasa pilihan kelas malam"], a: 1, exp: "Penyata Razak menjadikan Bahasa Melayu sebagai bahasa pengantar utama untuk memupuk perpaduan." }
+      ],
+      8: [
+        { q: "Manakah pilihan raya tempatan pertama yang diadakan di Tanah Melayu pada tahun 1951?", opts: ["Pilihan Raya Negeri Johore", "Pilihan Raya Majlis Perbandaran George Town", "Pilihan Raya Majlis Perbandaran Kuala Lumpur", "Pilihan Raya Umum Persekutuan"], a: 1, exp: "Pilihan Raya Majlis Perbandaran George Town Pulau Pinang merupakan pilihan raya tempatan pertama (1951)." },
+        { q: "Perikatan UMNO-MCA ditubuhkan pertama kali bagi menghadapi pilihan raya apakah pada tahun 1952?", opts: ["Pilihan Raya Perbandaran Kuala Lumpur", "Pilihan Raya Negeri Perak", "Pilihan Raya Umum 1955", "Pilihan Raya Singapura"], a: 0, exp: "Kerjasama UMNO KL (Yahya Abdul Razak) dan MCA KL (H.S. Lee) memenangi Pilihan Raya Perbandaran KL 1952." },
+        { q: "Berapakah jumlah kerusi yang dimenangi oleh Parti Perikatan daripada 52 kerusi yang dipertandingkan dalam Pilihan Raya Umum 1955?", opts: ["30 kerusi", "45 kerusi", "51 kerusi", "52 kerusi"], a: 2, exp: "Parti Perikatan menang besar dengan meraih 51 daripada 52 kerusi yang dipertandingkan." }
+      ],
+      9: [
+        { q: "Siapakah pengerusi Suruhanjaya Bebas yang ditugaskan merangka Perlembagaan PTM Merdeka 1957?", opts: ["Lord Reid", "Sir Ivor Jennings", "Sir William McKell", "Justice B. Malik"], a: 0, exp: "Suruhanjaya Reid dipengerusikan oleh Lord Reid dari Britain." },
+        { q: "Apakah teras utama Perkara 152 dalam Perlembagaan Persekutuan Tanah Melayu 1957?", opts: ["Kedudukan agama Kristian", "Kedudukan Bahasa Melayu sebagai Bahasa Kebangsaan", "Syarat pendaftaran perniagaan", "Sistem percukaian import"], a: 1, exp: "Perkara 152 menetapkan Bahasa Melayu sebagai Bahasa Kebangsaan dan Bahasa Rasmi." },
+        { q: "Di manakah Tunku Abdul Rahman mengumumkan tarikh Kemerdekaan Persekutuan Tanah Melayu sekembalinya dari London pada 20 Februari 1956?", opts: ["Stadium Merdeka, KL", "Padang Banda Hilir, Melaka", "Padang Kelab Selangor", "Dewan Bahasa dan Pustaka"], a: 1, exp: "Tarikh Kemerdekaan diumumkan di Padang Banda Hilir, Melaka." }
+      ],
+      10: [
+        { q: "Atas pertimbangan apakah Stadium Merdeka dibina khas menjelang 31 Ogos 1957?", opts: ["Sebagai pusat latihan tentera persekutuan", "Sebagai tempat perisytiharan kemerdekaan negara secara rasmi", "Untuk penganjuran Sukan Asia", "Sebagai dewan persidangan parti politik"], a: 1, exp: "Stadium Merdeka dibina khas untuk upacara bersejarah Perisytiharan Kemerdekaan 31 Ogos 1957." },
+        { q: "Berapakah laungan 'MERDEKA!' yang dilaungkan oleh Tunku Abdul Rahman di Stadium Merdeka?", opts: ["3 kali", "5 kali", "7 kali", "10 kali"], a: 2, exp: "Tunku Abdul Rahman mengagungkan seruan 'MERDEKA!' sebanyak 7 kali bersama ribuan rakyat." },
+        { q: "Peristiwa penurunan bendera Union Jack dan pengibaran bendera Persekutuan Tanah Melayu berlaku pada detik:", opts: ["12:00 tengah malam, 30 Ogos 1957 di Padang Kelab Selangor", "8:00 pagi, 31 Ogos 1957 di Istana Negara", "10:00 malam, 31 Ogos 1957 di Melaka", "12:00 tengah hari, 1 September 1957"], a: 0, exp: "Detik 12:00 tengah malam 30 Ogos 1957 menandakan berakhirnya penjajahan British secara simbolik." }
+      ]
+    };
+
+    const generateQuestionBank = () => {
+      const qBank = {};
+      CHAPTERS.forEach((ch) => {
+        const base = RAW_CHAPTER_QUESTIONS[ch.id] || RAW_CHAPTER_QUESTIONS[1];
+        qBank[ch.id] = [];
+        for (let i = 0; i < 40; i++) {
+          const template = base[i % base.length];
+          qBank[ch.id].push({
+            id: `${ch.id}-${i + 1}`,
+            bab: ch.id,
+            babTitle: ch.title,
+            num: i + 1,
+            question: template.q,
+            options: template.opts,
+            answer: template.a,
+            explanation: template.exp
+          });
+        }
+      });
+      return qBank;
+    };
+
+    const ALL_QUESTIONS = generateQuestionBank();
+
+    const playAudioSound = (type, enabled = true) => {
+      if (!enabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.setValueAtTime(130, now + 0.15);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'streak') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.1);
+          osc.frequency.setValueAtTime(659.25, now + 0.2);
+          osc.frequency.setValueAtTime(880, now + 0.3);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        } else if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      } catch (e) {}
+    };
+
+    function App() {
+      // In-Memory Student Storage Initializers
+      const [accounts, setAccounts] = useState(() => ({
+        "Ahmad_SPM": {
+          password: "123",
+          userData: { xp: 450, bookmarks: [], stats: { 1: { attempts: 2, bestScore: 9, total: 10 } } }
+        }
+      }));
+
+      // Current User state is empty string by default so login/signup appears on load
+      const [currentUser, setCurrentUser] = useState("");
+      const [authTab, setAuthTab] = useState('login');
+      const [usernameInput, setUsernameInput] = useState('');
+      const [passwordInput, setPasswordInput] = useState('');
+      const [authError, setAuthError] = useState('');
+
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [userStats, setUserStats] = useState({ xp: 0, bookmarks: [], stats: {} });
+
+      const [currentMode, setCurrentMode] = useState('dashboard');
+      const [activeBab, setActiveBab] = useState(null);
+      const [quizQuestions, setQuizQuestions] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [selectedAnswers, setSelectedAnswers] = useState({});
+      const [showExplanation, setShowExplanation] = useState(false);
+
+      const [streakCount, setStreakCount] = useState(0);
+      const [maxStreakThisSession, setMaxStreakThisSession] = useState(0);
+
+      const [timerMode, setTimerMode] = useState(0);
+      const [timeLeft, setTimeLeft] = useState(0);
+
+      const [lifelines, setLifelines] = useState({ fiftyFifty: true, hint: true });
+      const [disabledOptions, setDisabledOptions] = useState([]);
+      const [showHintBox, setShowHintBox] = useState(false);
+
+      const [showCountModal, setShowClosingModal] = useState(false);
+      const [targetBabForConfig, setTargetBabForConfig] = useState(null);
+      const [selectedQuestionCount, setSelectedQuestionCount] = useState(10);
+
+      const [flashcardIndex, setFlashcardIndex] = useState(0);
+      const [isCardFlipped, setIsCardFlipped] = useState(false);
+
+      const [resultFilter, setResultFilter] = useState('all');
+      const [showConfetti, setShowConfetti] = useState(false);
+
+      // Sync active user state
+      useEffect(() => {
+        if (currentUser && accounts[currentUser]) {
+          setUserStats(accounts[currentUser].userData || { xp: 0, bookmarks: [], stats: {} });
+        }
+      }, [currentUser]);
+
+      const updateAndSaveUserData = (newUserData) => {
+        setUserStats(newUserData);
+        if (currentUser) {
+          setAccounts(prev => ({
+            ...prev,
+            [currentUser]: {
+              ...prev[currentUser],
+              userData: newUserData
+            }
+          }));
+        }
+      };
+
+      // Timer Effect
+      useEffect(() => {
+        if ((currentMode === 'quiz' || currentMode === 'exam') && timerMode > 0 && selectedAnswers[currentIndex] === undefined) {
+          if (timeLeft > 0) {
+            const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+            return () => clearTimeout(timer);
+          } else {
+            handleSelectOption(-1);
+          }
+        }
+      }, [timeLeft, currentMode, currentIndex, selectedAnswers, timerMode]);
+
+      const currentXP = userStats.xp || 0;
+      const userLevel = Math.floor(currentXP / 250) + 1;
+
+      const getRankTitle = (lvl) => {
+        if (lvl >= 10) return "👑 Tokoh Sejarah SPM";
+        if (lvl >= 7) return "⚔️ Pahlawan Merdeka";
+        if (lvl >= 4) return "📜 Pejuang Sejarah";
+        return "🌱 Pelajar Sejarah";
+      };
+
+      const handleSignUp = (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const uname = usernameInput.trim();
+        const pwd = passwordInput.trim();
+
+        if (!uname || !pwd) {
+          setAuthError('Sila isi nama pengguna dan kata laluan!');
+          return;
+        }
+
+        if (accounts[uname]) {
+          setAuthError('Nama pengguna ini telah wujud! Sila guna nama lain.');
+          return;
+        }
+
+        const newAcc = {
+          password: pwd,
+          userData: { xp: 0, bookmarks: [], stats: {} }
+        };
+
+        setAccounts(prev => ({ ...prev, [uname]: newAcc }));
+        setCurrentUser(uname);
+        setUserStats(newAcc.userData);
+        setUsernameInput('');
+        setPasswordInput('');
+        playAudioSound('click', soundEnabled);
+      };
+
+      const handleLogIn = (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const uname = usernameInput.trim();
+        const pwd = passwordInput.trim();
+
+        if (!accounts[uname]) {
+          setAuthError('Akaun tidak wujud! Sila semak nama pengguna atau Daftar.');
+          return;
+        }
+
+        if (accounts[uname].password !== pwd) {
+          setAuthError('Kata laluan tidak sah!');
+          return;
+        }
+
+        setCurrentUser(uname);
+        setUserStats(accounts[uname].userData || { xp: 0, bookmarks: [], stats: {} });
+        setUsernameInput('');
+        setPasswordInput('');
+        playAudioSound('click', soundEnabled);
+      };
+
+      const handleLogout = () => {
+        setCurrentUser('');
+        setCurrentMode('dashboard');
+      };
+
+      const openQuizSetup = (babId) => {
+        setTargetBabForConfig(babId);
+        setSelectedQuestionCount(10);
+        setShowClosingModal(true);
+        playAudioSound('click', soundEnabled);
+      };
+
+      const confirmStartQuiz = () => {
+        setShowClosingModal(false);
+        const count = selectedQuestionCount;
+
+        if (targetBabForConfig === 'exam') {
+          setActiveBab('exam');
+          let examQs = [];
+          const perBab = Math.max(1, Math.floor(count / 10));
+          CHAPTERS.forEach((ch) => {
+            const chQuestions = ALL_QUESTIONS[ch.id];
+            for (let i = 0; i < perBab; i++) {
+              if (examQs.length < count && chQuestions[i]) {
+                examQs.push(chQuestions[i]);
+              }
+            }
+          });
+          while (examQs.length < count) {
+            examQs.push(ALL_QUESTIONS[1][examQs.length % 40]);
+          }
+          setQuizQuestions(examQs);
+          setCurrentMode('exam');
+        } else {
+          setActiveBab(targetBabForConfig);
+          const sliced = ALL_QUESTIONS[targetBabForConfig].slice(0, count);
+          setQuizQuestions(sliced);
+          setCurrentMode('quiz');
+        }
+
+        setCurrentIndex(0);
+        setSelectedAnswers({});
+        setShowExplanation(false);
+        setStreakCount(0);
+        setMaxStreakThisSession(0);
+        setLifelines({ fiftyFifty: true, hint: true });
+        setDisabledOptions([]);
+        setShowHintBox(false);
+
+        if (timerMode > 0) setTimeLeft(timerMode);
+        playAudioSound('click', soundEnabled);
+      };
+
+      const openFlashcards = (babId) => {
+        setActiveBab(babId);
+        setFlashcardIndex(0);
+        setIsCardFlipped(false);
+        setCurrentMode('flashcards');
+        playAudioSound('click', soundEnabled);
+      };
+
+      const toggleBookmark = (qObj) => {
+        const bookmarks = userStats.bookmarks || [];
+        const exists = bookmarks.some(b => b.id === qObj.id);
+        let updated;
+        if (exists) {
+          updated = bookmarks.filter(b => b.id !== qObj.id);
+        } else {
+          updated = [...bookmarks, qObj];
+        }
+        updateAndSaveUserData({ ...userStats, bookmarks: updated });
+        playAudioSound('click', soundEnabled);
+      };
+
+      const handleSelectOption = (optIndex) => {
+        if (selectedAnswers[currentIndex] !== undefined) return;
+
+        const currentQ = quizQuestions[currentIndex];
+        const isCorrect = optIndex === currentQ.answer;
+
+        if (isCorrect) {
+          playAudioSound('correct', soundEnabled);
+          const newStreak = streakCount + 1;
+          setStreakCount(newStreak);
+          if (newStreak > maxStreakThisSession) setMaxStreakThisSession(newStreak);
+
+          if (newStreak >= 3) {
+            setTimeout(() => playAudioSound('streak', soundEnabled), 250);
+          }
+
+          const earnedXP = 50 + (newStreak * 10);
+          updateAndSaveUserData({
+            ...userStats,
+            xp: (userStats.xp || 0) + earnedXP
+          });
+        } else {
+          playAudioSound('wrong', soundEnabled);
+          setStreakCount(0);
+        }
+
+        const updated = { ...selectedAnswers, [currentIndex]: optIndex };
+        setSelectedAnswers(updated);
+        setShowExplanation(true);
+      };
+
+      const useFiftyFifty = () => {
+        if (!lifelines.fiftyFifty || selectedAnswers[currentIndex] !== undefined) return;
+        const currentQ = quizQuestions[currentIndex];
+        const correctOpt = currentQ.answer;
+        const wrongOpts = [0, 1, 2, 3].filter((idx) => idx !== correctOpt);
+        setDisabledOptions(wrongOpts.slice(0, 2));
+        setLifelines((prev) => ({ ...prev, fiftyFifty: false }));
+        playAudioSound('click', soundEnabled);
+      };
+
+      const useHint = () => {
+        if (!lifelines.hint) return;
+        setShowHintBox(true);
+        setLifelines((prev) => ({ ...prev, hint: false }));
+        playAudioSound('click', soundEnabled);
+      };
+
+      const handleNextQuestion = () => {
+        setShowExplanation(false);
+        setDisabledOptions([]);
+        setShowHintBox(false);
+
+        if (currentIndex + 1 < quizQuestions.length) {
+          setCurrentIndex(currentIndex + 1);
+          if (timerMode > 0) setTimeLeft(timerMode);
+        } else {
+          finishQuiz();
+        }
+      };
+
+      const finishQuiz = () => {
+        setCurrentMode('results');
+        let score = 0;
+        let wrongList = [];
+
+        quizQuestions.forEach((q, idx) => {
+          const userAns = selectedAnswers[idx];
+          if (userAns === q.answer) {
+            score += 1;
+          } else {
+            wrongList.push({
+              qNum: idx + 1,
+              question: q.question,
+              selectedOpt: userAns !== undefined && userAns >= 0 ? q.options[userAns] : 'Masa Tamat',
+              correctOpt: q.options[q.answer],
+              explanation: q.explanation
+            });
+          }
+        });
+
+        const pct = Math.round((score / quizQuestions.length) * 100);
+        if (pct >= 80) {
+          setShowConfetti(true);
+          setTimeout(() => setShowConfetti(false), 4000);
+        }
+
+        if (activeBab !== 'exam') {
+          const prevStats = userStats.stats || {};
+          const prevBabStats = prevStats[activeBab] || { attempts: 0, bestScore: 0, total: quizQuestions.length };
+          
+          updateAndSaveUserData({
+            ...userStats,
+            stats: {
+              ...prevStats,
+              [activeBab]: {
+                attempts: prevBabStats.attempts + 1,
+                bestScore: Math.max(prevBabStats.bestScore, score),
+                lastScore: score,
+                total: quizQuestions.length
+              }
+            }
+          });
+        }
+      };
+
+      const getFocusAreas = () => {
+        const areas = [];
+        const statsObj = userStats.stats || {};
+        CHAPTERS.forEach((ch) => {
+          const stat = statsObj[ch.id];
+          if (!stat) {
+            areas.push({ bab: ch.id, title: ch.title, status: 'Belum Dicuba', pct: 0, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' });
+          } else {
+            const pct = Math.round((stat.bestScore / stat.total) * 100);
+            if (pct < 70) {
+              areas.push({ bab: ch.id, title: ch.title, status: 'Perlu Ulang Kaji', pct, color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' });
+            }
+          }
+        });
+        return areas;
+      };
+
+      // LOGIN / SIGNUP SCREEN
+      if (!currentUser) {
+        return (
+          <div className="min-h-screen text-slate-100 flex items-center justify-center p-4">
+            <div className="max-w-md w-full glass-panel rounded-[32px] p-8 space-y-6 shadow-2xl relative overflow-hidden animate-modal">
+              <div className="text-center space-y-2">
+                <div className="inline-flex p-4 bg-amber-500/15 text-amber-400 rounded-3xl border border-amber-500/30 shadow-lg shadow-amber-500/10 mb-1">
+                  <GraduationCap className="w-10 h-10" />
+                </div>
+                <h1 className="text-2xl font-black text-white tracking-tight">Kuiz SPM Sejarah T4</h1>
+                <p className="text-slate-400 text-xs">
+                  Portal Pembelajaran & Pentaksiran Pelajar iOS 26
+                </p>
+              </div>
+
+              {/* Liquid Glass Segmented Tab Bar */}
+              <div className="flex bg-slate-900/60 p-1.5 rounded-2xl border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => { setAuthTab('login'); setAuthError(''); }}
+                  className={`flex-1 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${
+                    authTab === 'login'
+                      ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Log Masuk</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthTab('signup'); setAuthError(''); }}
+                  className={`flex-1 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${
+                    authTab === 'signup'
+                      ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Daftar Akaun</span>
+                </button>
+              </div>
+
+              {authError && (
+                <div className="p-3 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs rounded-2xl text-center font-medium">
+                  {authError}
+                </div>
+              )}
+
+              {authTab === 'login' ? (
+                <form onSubmit={handleLogIn} className="space-y-4">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-1.5">
+                      Nama Pengguna (Username)
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+                      <input
+                        type="text"
+                        required
+                        placeholder="Contoh: Ahmad_SPM"
+                        value={usernameInput}
+                        onChange={(e) => setUsernameInput(e.target.value)}
+                        className="w-full bg-slate-900/60 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-slate-100 focus:outline-none focus:border-amber-400 text-xs transition placeholder:text-slate-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-1.5">
+                      Kata Laluan
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+                      <input
+                        type="password"
+                        required
+                        placeholder="Kata laluan..."
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        className="w-full bg-slate-900/60 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-slate-100 focus:outline-none focus:border-amber-400 text-xs transition placeholder:text-slate-500"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black py-3.5 px-4 rounded-2xl shadow-xl shadow-amber-500/20 liquid-btn transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
+                  >
+                    <span>Log Masuk</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleSignUp} className="space-y-4">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-1.5">
+                      Nama Pengguna
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+                      <input
+                        type="text"
+                        required
+                        placeholder="Masukkan nama pengguna baharu..."
+                        value={usernameInput}
+                        onChange={(e) => setUsernameInput(e.target.value)}
+                        className="w-full bg-slate-900/60 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-slate-100 focus:outline-none focus:border-amber-400 text-xs transition placeholder:text-slate-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-1.5">
+                      Cipta Kata Laluan
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 absolute left-4 top-3.5 text-slate-400" />
+                      <input
+                        type="password"
+                        required
+                        placeholder="Kata laluan baharu..."
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        className="w-full bg-slate-900/60 border border-white/10 rounded-2xl pl-11 pr-4 py-3 text-slate-100 focus:outline-none focus:border-amber-400 text-xs transition placeholder:text-slate-500"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black py-3.5 px-4 rounded-2xl shadow-xl shadow-amber-500/20 liquid-btn transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
+                  >
+                    <span>Cipta Akaun Baharu</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen text-slate-100 pb-20">
+          {showConfetti && (
+            <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center overflow-hidden">
+              <div className="absolute top-10 text-center animate-bounce bg-amber-500 text-slate-950 font-black px-6 py-2.5 rounded-full shadow-2xl border border-amber-300 text-xs uppercase tracking-wider">
+                🎉 TAHNIAH! SKOR CEMERLANG KERTAS 1! 🎉
+              </div>
+            </div>
+          )}
+
+          {/* Floating iOS Glass Header */}
+          <header className="sticky top-4 z-40 max-w-6xl mx-auto px-4">
+            <div className="glass-panel rounded-3xl px-5 py-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentMode('dashboard')}>
+                <div className="p-2.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 rounded-2xl shadow-inner">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="font-extrabold text-white text-sm tracking-tight leading-tight">SPM Sejarah T4 Master</h1>
+                  <p className="text-[10px] text-slate-400 font-medium">
+                    KSSM Form 4 • Liquid Glass OS
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className="p-2.5 glass-pill hover:bg-white/10 text-slate-300 rounded-2xl transition"
+                  title="Auditori Feedback"
+                >
+                  {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-400" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
+                </button>
+
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 glass-pill text-xs text-amber-400 font-extrabold">
+                  Lvl {userLevel}
+                </div>
+
+                <div className="flex items-center gap-2 px-3.5 py-1.5 glass-pill">
+                  <User className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-xs font-bold text-slate-200">{currentUser}</span>
+                </div>
+
+                <button
+                  onClick={handleLogout}
+                  className="p-2.5 text-slate-400 hover:text-rose-400 glass-pill rounded-2xl transition"
+                  title="Log Keluar"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* STUDENT DASHBOARD VIEW */}
+          {currentMode === 'dashboard' && (
+            <div className="max-w-6xl mx-auto px-4 pt-8 space-y-8 animate-modal">
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="md:col-span-2 glass-panel rounded-[32px] p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black px-3 py-1 bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full uppercase tracking-wider">
+                          {getRankTitle(userLevel)}
+                        </span>
+                        <span className="text-xs text-slate-400 font-mono font-semibold">
+                          XP Total: {currentXP}
+                        </span>
+                      </div>
+                      <h2 className="text-2xl font-black text-white">Selamat Datang, {currentUser}! 👋</h2>
+                      <p className="text-slate-300 text-xs leading-relaxed max-w-lg">
+                        Kumpul XP dengan menjawab kuiz bab, semak soalan sukar yang disimpan, dan jalankan Simulasi Kertas 1 SPM secara percuma!
+                      </p>
+                    </div>
+
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <button
+                        onClick={() => openQuizSetup('exam')}
+                        className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-5 py-3 rounded-2xl shadow-xl shadow-amber-500/20 liquid-btn transition flex items-center gap-2 text-xs uppercase tracking-wider"
+                      >
+                        <Trophy className="w-4 h-4" />
+                        <span>Simulasi Kertas 1 SPM (40 Q)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="glass-card rounded-[32px] p-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-extrabold text-slate-200 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                          <Zap className="w-4 h-4 text-amber-400" /> Kemajuan Level
+                        </h3>
+                        <span className="text-xs font-black text-amber-400">Level {userLevel}</span>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-slate-400 text-[10px]">Ke Level {userLevel + 1}</span>
+                            <span className="font-bold text-slate-200 text-[10px]">{currentXP % 250} / 250 XP</span>
+                          </div>
+                          <div className="w-full bg-slate-900/80 h-3 rounded-full overflow-hidden border border-white/10 p-0.5">
+                            <div 
+                              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-all duration-500 shadow-md shadow-amber-500/30"
+                              style={{ width: `${((currentXP % 250) / 250) * 100}%` }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                          <div className="bg-slate-900/60 p-3 rounded-2xl border border-white/5">
+                            <span className="text-slate-400 block text-[10px]">Bab Selesai</span>
+                            <span className="text-amber-400 font-black text-sm">
+                              {Object.keys(userStats.stats || {}).length} / 10
+                            </span>
+                          </div>
+                          <div className="bg-slate-900/60 p-3 rounded-2xl border border-white/5">
+                            <span className="text-slate-400 block text-[10px]">Bookmarks</span>
+                            <span className="text-emerald-400 font-black text-sm">
+                              {(userStats.bookmarks || []).length} Qs
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* FOCUS AREAS */}
+              {getFocusAreas().length > 0 && (
+                <div className="glass-panel border-rose-500/30 rounded-[32px] p-6 space-y-3">
+                  <div className="flex items-center gap-2 text-rose-400 font-extrabold text-sm">
+                    <Target className="w-4 h-4" />
+                    <h3>Fokus Ulang Kaji (Analisis Prestasi)</h3>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Sistem mengesan bab yang memerlukan perhatian ekstra berdasarkan percubaan anda:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {getFocusAreas().slice(0, 6).map((area) => (
+                      <div key={area.bab} className="glass-card p-4 rounded-2xl flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-slate-200">{area.title}</p>
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full mt-1 inline-block border ${area.color}`}>
+                            {area.status} {area.pct > 0 && `(${area.pct}%)`}
+                          </span>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => openFlashcards(area.bab)}
+                            className="p-2 glass-pill hover:bg-white/10 text-slate-300 rounded-xl transition"
+                            title="Kad Imbas"
+                          >
+                            <Layers className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => openQuizSetup(area.bab)}
+                            className="p-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition font-bold"
+                            title="Mula Kuiz"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-slate-950" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* BOOKMARKED QUESTIONS LIST */}
+              {(userStats.bookmarks || []).length > 0 && (
+                <div className="glass-panel rounded-[32px] p-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-extrabold text-white text-xs flex items-center gap-2 uppercase tracking-wider">
+                      <Bookmark className="w-4 h-4 text-amber-400" /> Bank Soalan Sukar Disimpan (Bookmarks)
+                    </h3>
+                    <span className="text-xs text-amber-400 font-black">{userStats.bookmarks.length} Soalan</span>
+                  </div>
+
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {userStats.bookmarks.map((b) => (
+                      <div key={b.id} className="glass-card p-3 rounded-2xl text-xs flex items-center justify-between gap-3">
+                        <div>
+                          <span className="text-[9px] font-black text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30 mr-2">
+                            Bab {b.bab}
+                          </span>
+                          <span className="text-slate-200 font-medium">{b.question}</span>
+                        </div>
+                        <button
+                          onClick={() => toggleBookmark(b)}
+                          className="text-rose-400 hover:text-rose-300 text-[10px] font-extrabold shrink-0"
+                        >
+                          Padam
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CHAPTER LIST */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-amber-400" /> Senarai Bab Tingkatan 4
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {CHAPTERS.map((ch) => {
+                    const stat = (userStats.stats || {})[ch.id];
+                    const best = stat ? stat.bestScore : 0;
+                    const total = stat ? stat.total : 40;
+                    const attempts = stat ? stat.attempts : 0;
+                    const pct = Math.round((best / total) * 100);
+
+                    return (
+                      <div
+                        key={ch.id}
+                        className="glass-card glass-card-interactive rounded-[28px] p-6 flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between mb-2">
+                            <span className="text-[10px] font-black text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-full border border-amber-500/30">
+                              BAB {ch.id}
+                            </span>
+                            {attempts > 0 && (
+                              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${
+                                pct >= 80 ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                              }`}>
+                                Terbaik: {best}/{total} ({pct}%)
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-extrabold text-slate-100 text-base leading-snug">{ch.title}</h3>
+                          <p className="text-xs text-slate-400 mt-1">Soalan Objektif SPM + Kad Imbas Nota Ringkas</p>
+                        </div>
+
+                        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+                          <button
+                            onClick={() => openFlashcards(ch.id)}
+                            className="text-xs text-slate-400 hover:text-amber-400 flex items-center gap-1.5 transition font-bold"
+                          >
+                            <Layers className="w-4 h-4" />
+                            <span>Kad Imbas</span>
+                          </button>
+
+                          <button
+                            onClick={() => openQuizSetup(ch.id)}
+                            className="bg-slate-900/80 hover:bg-amber-500 hover:text-slate-950 text-slate-100 text-xs font-black py-2.5 px-4 rounded-xl transition flex items-center gap-1.5 border border-white/10"
+                          >
+                            <Settings2 className="w-3.5 h-3.5" />
+                            <span>Pilih & Mula</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* FLASHCARDS MODE */}
+          {currentMode === 'flashcards' && (
+            <div className="max-w-xl mx-auto px-4 pt-10 space-y-6 animate-modal">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => setCurrentMode('dashboard')}
+                  className="text-xs font-black text-slate-400 hover:text-slate-100 flex items-center gap-1.5 transition"
+                >
+                  ← Kembali ke Utama
+                </button>
+                <span className="text-xs font-black text-amber-400 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/30">
+                  {CHAPTERS.find(c => c.id === activeBab)?.title}
+                </span>
+              </div>
+
+              {FLASHCARDS[activeBab] ? (
+                <div className="space-y-6 text-center">
+                  <div className="text-xs font-semibold text-slate-400">
+                    Kad {flashcardIndex + 1} daripada {FLASHCARDS[activeBab].length} (Klik kad untuk balikkan)
+                  </div>
+
+                  <div
+                    onClick={() => setIsCardFlipped(!isCardFlipped)}
+                    className="perspective-1000 cursor-pointer h-80 w-full"
+                  >
+                    <div className={`relative w-full h-full duration-500 transform-style-3d transition-transform ${isCardFlipped ? 'rotate-y-180' : ''}`}>
+                      {/* FRONT */}
+                      <div className="absolute inset-0 glass-panel rounded-[36px] p-8 flex flex-col items-center justify-center backface-hidden shadow-2xl">
+                        <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-3">Istilah / Peristiwa</span>
+                        <h3 className="text-2xl font-black text-white leading-snug">{FLASHCARDS[activeBab][flashcardIndex].term}</h3>
+                        <p className="text-xs text-slate-400 mt-8 flex items-center gap-1.5 font-bold">
+                          <RotateCcw className="w-3.5 h-3.5" /> Sentuh untuk lihat definisi
+                        </p>
+                      </div>
+
+                      {/* BACK */}
+                      <div className="absolute inset-0 glass-panel border-amber-500/40 rounded-[36px] p-8 flex flex-col items-center justify-center backface-hidden rotate-y-180 shadow-2xl">
+                        <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-3">Penerangan / Definisi</span>
+                        <p className="text-base text-slate-100 font-medium leading-relaxed">
+                          {FLASHCARDS[activeBab][flashcardIndex].def}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pt-2">
+                    <button
+                      disabled={flashcardIndex === 0}
+                      onClick={() => { setFlashcardIndex(flashcardIndex - 1); setIsCardFlipped(false); }}
+                      className="px-6 py-3.5 glass-card hover:bg-white/10 disabled:opacity-30 rounded-2xl text-xs font-bold transition"
+                    >
+                      Kad Sebelumnya
+                    </button>
+                    <button
+                      disabled={flashcardIndex === FLASHCARDS[activeBab].length - 1}
+                      onClick={() => { setFlashcardIndex(flashcardIndex + 1); setIsCardFlipped(false); }}
+                      className="px-6 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 disabled:opacity-30 rounded-2xl text-xs font-black transition"
+                    >
+                      Kad Seterusnya
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-slate-400 text-sm py-12">
+                  Tiada kad imbas untuk bab ini lagi.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* QUIZ & EXAM MODE */}
+          {(currentMode === 'quiz' || currentMode === 'exam') && quizQuestions.length > 0 && (
+            <div className="max-w-2xl mx-auto px-4 pt-6 space-y-6 animate-modal">
+              {/* Header Info */}
+              <div className="flex items-center justify-between glass-panel p-4 rounded-3xl">
+                <div>
+                  <span className="text-[9px] font-black uppercase text-amber-400 tracking-widest">
+                    {currentMode === 'exam' ? 'Simulasi Kertas 1 SPM' : `Bab ${activeBab}`}
+                  </span>
+                  <h3 className="font-extrabold text-slate-100 text-sm">
+                    Soalan {currentIndex + 1} / {quizQuestions.length}
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {timerMode > 0 && (
+                    <div className="flex items-center gap-1.5 px-3.5 py-1.5 glass-pill rounded-xl text-xs font-mono text-amber-400 font-black">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{timeLeft}s</span>
+                    </div>
+                  )}
+
+                  {streakCount >= 2 && (
+                    <div className="flex items-center gap-1 px-3 py-1.5 bg-amber-500/15 border border-amber-500/30 rounded-xl text-xs text-amber-400 font-black animate-pulse">
+                      <Flame className="w-4 h-4 fill-amber-500" />
+                      <span>{streakCount} Streak!</span>
+                    </div>
+                  )}
+
+                  <button
+                    onClick={() => toggleBookmark(quizQuestions[currentIndex])}
+                    className={`p-2.5 rounded-xl border transition ${
+                      (userStats.bookmarks || []).some(b => b.id === quizQuestions[currentIndex].id)
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : 'glass-pill text-slate-400 hover:text-slate-200'
+                    }`}
+                    title="Simpan Soalan Sukar"
+                  >
+                    <Bookmark className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Liquid Progress Bar */}
+              <div className="w-full bg-slate-900/80 h-3 rounded-full overflow-hidden border border-white/10 p-0.5">
+                <div
+                  className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-all duration-300 shadow-lg shadow-amber-500/30"
+                  style={{ width: `${((currentIndex + 1) / quizQuestions.length) * 100}%` }}
+                ></div>
+              </div>
+
+              {/* Lifeline buttons */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={useFiftyFifty}
+                  disabled={!lifelines.fiftyFifty || selectedAnswers[currentIndex] !== undefined}
+                  className="px-3.5 py-2 glass-pill hover:bg-white/10 disabled:opacity-30 rounded-xl text-xs font-bold text-slate-200 transition flex items-center gap-1.5"
+                >
+                  <Filter className="w-3.5 h-3.5 text-amber-400" />
+                  <span>50:50 Lifeline</span>
+                </button>
+                <button
+                  onClick={useHint}
+                  disabled={!lifelines.hint || showHintBox}
+                  className="px-3.5 py-2 glass-pill hover:bg-white/10 disabled:opacity-30 rounded-xl text-xs font-bold text-slate-200 transition flex items-center gap-1.5"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Petunjuk Kata Kunci</span>
+                </button>
+              </div>
+
+              {showHintBox && (
+                <div className="p-3.5 bg-amber-500/15 border border-amber-500/30 rounded-2xl text-xs text-amber-200 leading-relaxed font-medium">
+                  💡 <strong>Petunjuk SPM:</strong> Fikirkan kata kunci utama yang berkaitan dengan jawapan yang paling tepat mengikut sukatan pelajaran SPM Sejarah.
+                </div>
+              )}
+
+              {/* Question card */}
+              <div className="glass-panel rounded-[32px] p-6 space-y-6 shadow-2xl">
+                <p className="text-base font-extrabold text-slate-100 leading-relaxed">
+                  {quizQuestions[currentIndex].question}
+                </p>
+
+                <div className="space-y-3">
+                  {quizQuestions[currentIndex].options.map((opt, optIdx) => {
+                    const isDisabled = disabledOptions.includes(optIdx);
+                    const userSelected = selectedAnswers[currentIndex] === optIdx;
+                    const isCorrect = optIdx === quizQuestions[currentIndex].answer;
+                    const hasAnswered = selectedAnswers[currentIndex] !== undefined;
+
+                    let optionBtnStyle = "glass-card hover:border-amber-400/50 text-slate-200";
+
+                    if (hasAnswered) {
+                      if (isCorrect) {
+                        optionBtnStyle = "bg-emerald-500/20 border-emerald-400 text-emerald-200 font-bold shadow-lg shadow-emerald-500/10";
+                      } else if (userSelected) {
+                        optionBtnStyle = "bg-rose-500/20 border-rose-400 text-rose-200 font-bold shadow-lg shadow-rose-500/10";
+                      } else {
+                        optionBtnStyle = "glass-card opacity-40 text-slate-500";
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={optIdx}
+                        disabled={isDisabled || hasAnswered}
+                        onClick={() => handleSelectOption(optIdx)}
+                        className={`w-full p-4 rounded-2xl border text-left text-xs transition-all duration-300 flex items-center justify-between gap-3 ${optionBtnStyle} ${
+                          isDisabled ? 'opacity-20 cursor-not-allowed' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="w-7 h-7 rounded-xl bg-slate-900/80 border border-white/10 text-xs font-black flex items-center justify-center shrink-0">
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          <span className="font-semibold">{opt}</span>
+                        </div>
+
+                        {hasAnswered && isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
+                        {hasAnswered && userSelected && !isCorrect && <XCircle className="w-5 h-5 text-rose-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {showExplanation && (
+                  <div className="p-4 glass-card rounded-2xl space-y-1.5 border-amber-500/30">
+                    <h4 className="text-[10px] font-black text-amber-400 uppercase tracking-widest flex items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5" /> Penerangan Jawapan SPM:
+                    </h4>
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {quizQuestions[currentIndex].explanation}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Action bar */}
+              {selectedAnswers[currentIndex] !== undefined && (
+                <div className="flex justify-end pt-2">
+                  <button
+                    onClick={handleNextQuestion}
+                    className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-6 py-3.5 rounded-2xl transition flex items-center gap-2 text-xs uppercase tracking-wider shadow-xl shadow-amber-500/20 liquid-btn"
+                  >
+                    <span>{currentIndex + 1 < quizQuestions.length ? 'Soalan Seterusnya' : 'Lihat Keputusan'}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* RESULTS VIEW */}
+          {currentMode === 'results' && (
+            <div className="max-w-3xl mx-auto px-4 pt-8 space-y-6 animate-modal">
+              {/* Summary Card */}
+              <div className="glass-panel rounded-[36px] p-8 text-center space-y-6 shadow-2xl">
+                <div className="inline-flex p-4 bg-amber-500/15 border border-amber-500/30 text-amber-400 rounded-3xl shadow-lg shadow-amber-500/10">
+                  <Trophy className="w-10 h-10" />
+                </div>
+
+                <div>
+                  <h2 className="text-2xl font-black text-white">Keputusan Pentaksiran SPM</h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {activeBab === 'exam' ? 'Simulasi Kertas 1 SPM' : CHAPTERS.find(c => c.id === activeBab)?.title}
+                  </p>
+                </div>
+
+                {/* Score display */}
+                <div className="flex items-center justify-center gap-4">
+                  <div className="glass-card p-4 rounded-2xl min-w-[130px]">
+                    <span className="text-[9px] text-slate-400 block uppercase font-extrabold tracking-wider">Markah</span>
+                    <span className="text-3xl font-black text-amber-400">
+                      {Object.keys(selectedAnswers).filter(idx => selectedAnswers[idx] === quizQuestions[idx]?.answer).length} / {quizQuestions.length}
+                    </span>
+                  </div>
+
+                  <div className="glass-card p-4 rounded-2xl min-w-[130px]">
+                    <span className="text-[9px] text-slate-400 block uppercase font-extrabold tracking-wider">Peratus</span>
+                    <span className="text-3xl font-black text-emerald-400">
+                      {Math.round((Object.keys(selectedAnswers).filter(idx => selectedAnswers[idx] === quizQuestions[idx]?.answer).length / quizQuestions.length) * 100)}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    onClick={() => openQuizSetup(activeBab)}
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-6 py-3 rounded-2xl transition flex items-center gap-2 text-xs uppercase tracking-wider shadow-lg"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Cuba Lagi</span>
+                  </button>
+                  <button
+                    onClick={() => setCurrentMode('dashboard')}
+                    className="bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-extrabold px-6 py-3 rounded-2xl transition text-xs border border-white/10"
+                  >
+                    Kembali ke Dashboard
+                  </button>
+                </div>
+              </div>
+
+              {/* Review Section */}
+              <div className="glass-panel rounded-[32px] p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <h3 className="font-extrabold text-white text-sm">Semakan Semua Soalan</h3>
+
+                  {/* Filter tabs */}
+                  <div className="flex bg-slate-900/80 p-1 rounded-xl border border-white/10 text-xs font-bold">
+                    <button
+                      onClick={() => setResultFilter('all')}
+                      className={`px-3 py-1.5 rounded-lg transition ${resultFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400'}`}
+                    >
+                      Semua
+                    </button>
+                    <button
+                      onClick={() => setResultFilter('wrong')}
+                      className={`px-3 py-1.5 rounded-lg transition ${resultFilter === 'wrong' ? 'bg-rose-500 text-white font-black' : 'text-slate-400'}`}
+                    >
+                      Salah Saja
+                    </button>
+                    <button
+                      onClick={() => setResultFilter('correct')}
+                      className={`px-3 py-1.5 rounded-lg transition ${resultFilter === 'correct' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-400'}`}
+                    >
+                      Betul Saja
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                  {quizQuestions
+                    .map((q, idx) => ({ q, idx, userAns: selectedAnswers[idx] }))
+                    .filter(({ q, userAns }) => {
+                      if (resultFilter === 'wrong') return userAns !== q.answer;
+                      if (resultFilter === 'correct') return userAns === q.answer;
+                      return true;
+                    })
+                    .map(({ q, idx, userAns }) => {
+                      const isCorrect = userAns === q.answer;
+
+                      return (
+                        <div key={idx} className="glass-card p-4 rounded-2xl text-xs space-y-2">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="font-extrabold text-slate-200">
+                              Soalan {idx + 1}: {q.question}
+                            </p>
+                            <span className={`px-2.5 py-0.5 rounded-full font-black text-[9px] shrink-0 border ${
+                              isCorrect ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                            }`}>
+                              {isCorrect ? 'BETUL' : 'SALAH'}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1 text-slate-300">
+                            <p className={isCorrect ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                              Jawapan Anda: {userAns !== undefined && userAns >= 0 ? q.options[userAns] : 'Masa Tamat / Tiada Jawapan'}
+                            </p>
+                            {!isCorrect && (
+                              <p className="text-emerald-400 font-bold">
+                                Jawapan Sebenar: {q.options[q.answer]}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="bg-slate-900/60 p-3 rounded-xl border border-white/5 text-slate-300 italic">
+                            💡 {q.explanation}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* QUIZ SETUP CONFIG MODAL */}
+          {showCountModal && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl z-50 flex items-center justify-center p-4">
+              <div className="glass-panel rounded-[32px] p-6 max-w-md w-full shadow-2xl space-y-6 animate-modal">
+                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                  <h3 className="font-extrabold text-white text-sm">Konfigurasi Kuiz SPM</h3>
+                  <button onClick={() => setShowClosingModal(false)} className="text-slate-400 hover:text-white">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-2">
+                      Bilangan Soalan
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[5, 10, 20].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setSelectedQuestionCount(num)}
+                          className={`py-2.5 rounded-2xl border text-xs font-bold transition ${
+                            selectedQuestionCount === num
+                              ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                              : 'glass-card text-slate-400'
+                          }`}
+                        >
+                          {num} Soalan
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-2">
+                      Had Masa Setiap Soalan (Opsional)
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[0, 30, 60].map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setTimerMode(sec)}
+                          className={`py-2.5 rounded-2xl border text-xs font-bold transition ${
+                            timerMode === sec
+                              ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                              : 'glass-card text-slate-400'
+                          }`}
+                        >
+                          {sec === 0 ? 'Tanpa Masa' : `${sec} Saat`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={confirmStartQuiz}
+                  className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 rounded-2xl shadow-xl shadow-amber-500/20 liquid-btn transition text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+                >
+                  <Play className="w-4 h-4 fill-slate-950" />
+                  <span>Mula Kuiz Sekarang</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
